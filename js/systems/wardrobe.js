@@ -32,7 +32,7 @@ export function createWardrobe({ player, cam, hud, isBusy }) {
       store.update(d => { d.seen = unlockedKeys(); });
       drawDot();
     },
-    onClose() { player.frozen = false; cam.mode = 'follow'; },
+    onClose() { player.frozen = false; cam.mode = 'follow'; cam.behind(); },
   });
 
   function tryOpen() {

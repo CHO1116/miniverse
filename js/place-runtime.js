@@ -22,8 +22,8 @@ import { createCollectibles } from './systems/collectibles.js';
 import { createRace } from './systems/race.js';
 import { createWardrobe } from './systems/wardrobe.js';
 
-const HINT = 'W·↑ 앞으로 · S·↓ 뒤로 · A D·← → 방향 틀기 · Shift 달리기 · Space 점프 · 드래그로 둘러보기';
-const TOUCH_HINT = '왼쪽 조이스틱으로 걷기 · 오른쪽 단추로 점프·달리기';
+const HINT = 'WASD·방향키로 걷기 · Shift 달리기 · Space 점프 · 드래그나 Q E로 시점 돌리기';
+const TOUCH_HINT = '조이스틱을 민 쪽으로 걷기 · 화면을 끌어 시점 돌리기';
 
 export function startPlace({ place, buildWorld, ambient, groundColor }) {
   document.title = `${place.name} · miniverse`;
@@ -54,7 +54,7 @@ export function startPlace({ place, buildWorld, ambient, groundColor }) {
 
   const crowd = place.crowd ? createCrowd({ S: dyn, scene, colliders, area: place.crowd, player }) : null;
   const items = createCollectibles({ S: dyn, scene, place, player, hud });
-  const race = place.race ? createRace({ S, scene, race: place.race, player, hud }) : null;
+  const race = place.race ? createRace({ S, scene, race: place.race, player, cam, hud }) : null;
   const wardrobe = createWardrobe({ player, cam, hud, isBusy: () => !!race?.active });
 
   const stats = bakeStatic(staticRoot);
@@ -68,7 +68,7 @@ export function startPlace({ place, buildWorld, ambient, groundColor }) {
     items.update(dt, t);
     race?.update(dt, t);
     wardrobe.update(dt, t);
-    cam.update(dt, { dragging: input.dragging });
+    cam.update(dt, { dragging: input.dragging, moving: player.moving, spin: input.camTurn() });
   });
   engine.start();
   cam.update(0, { snap: true });

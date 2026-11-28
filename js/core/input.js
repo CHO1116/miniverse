@@ -107,24 +107,25 @@ export function createInput(canvas) {
     get touchMode() { return touchMode; },
     get dragging() { return !!(down && down.drag); },
 
-    /** 앞(+)/뒤(-), 왼쪽(+)/오른쪽(-) 회전, 달리기 */
-    axes() {
-      let fwd = 0, turn = 0;
-      if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
-      if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
-      if (keys.has('KeyA') || keys.has('ArrowLeft')) turn += 1;
-      if (keys.has('KeyD') || keys.has('ArrowRight')) turn -= 1;
-      if (joy.id !== null) {
-        const dead = 0.18;
-        if (Math.abs(joy.x) > dead) turn -= joy.x;
-        if (Math.abs(joy.y) > dead) fwd -= joy.y;
-      }
-      return {
-        fwd: Math.max(-1, Math.min(1, fwd)),
-        turn: Math.max(-1, Math.min(1, turn)),
-        run: keys.has('ShiftLeft') || keys.has('ShiftRight') || runToggle,
-      };
+    /**
+     * 화면 기준으로 가고 싶은 방향.
+     *  x: 오른쪽(+)/왼쪽(-), y: 화면 안쪽(+)/카메라 쪽(-). 길이는 0~1 (조이스틱은 민 만큼).
+     *  run: 달리기
+     */
+    move() {
+      let x = 0, y = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
+      if (joy.id !== null && Math.hypot(joy.x, joy.y) > 0.18) { x += joy.x; y -= joy.y; }
+      const len = Math.hypot(x, y);
+      if (len > 1) { x /= len; y /= len; }
+      return { x, y, run: keys.has('ShiftLeft') || keys.has('ShiftRight') || runToggle };
     },
+
+    /** 키보드로 시점 돌리기: Q 왼쪽(-) / E 오른쪽(+) */
+    camTurn() { return (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0); },
 
     /** 이번 프레임에 점프를 눌렀는가 (한 번 읽으면 지워진다) */
     takeJump() { const j = jumpQueued; jumpQueued = false; return j; },
