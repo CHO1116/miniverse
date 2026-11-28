@@ -11,12 +11,13 @@ import { store, recordOf } from '../core/store.js';
 import { sfx } from '../core/audio.js';
 import { medalFor, medalInfo, medalRank } from '../data/medals.js';
 import { h, button } from '../ui/dom.js';
+import { createCountdown } from './countdown.js';
 
 const PAD_R = 1.8;
 const CP_R = 2.2;           // 빛기둥에 이만큼 가까워지면 통과
 const fmt = s => s.toFixed(1);
 
-export function createRace({ S, scene, race, player, cam, hud }) {
+export function createRace({ S, scene, race, player, cam, hud, wallet, canStart = () => true }) {
   const [sx, sz] = race.start;
   const route = [...race.checkpoints, race.start];      // 마지막은 출발점으로 돌아오기
 
@@ -56,7 +57,8 @@ export function createRace({ S, scene, race, player, cam, hud }) {
     button('.race-stop', { onclick: () => stop('그만뒀어요') }, '그만'));
   hud.sub.append(panel);
 
-  let state = 'idle', clock = 0, idx = 0, countdown = 0, lastBig = '', armed = true;
+  let state = 'idle', clock = 0, idx = 0, armed = true;
+  const cd = createCountdown(hud);
   const onPad = () => Math.hypot(player.position.x - sx, player.position.z - sz) < PAD_R - 0.2;
 
   function showTargets() {
@@ -70,8 +72,7 @@ export function createRace({ S, scene, race, player, cam, hud }) {
 
   function begin() {
     state = 'countdown';
-    countdown = 3.2;
-    lastBig = '';
+    cd.start(() => { state = 'running'; player.frozen = false; });
     const [fx, fz] = route[0];
     player.teleport(sx, sz, Math.atan2(fx - sx, fz - sz));
     player.frozen = true;
@@ -90,7 +91,7 @@ export function createRace({ S, scene, race, player, cam, hud }) {
     player.frozen = false;
     panel.hidden = true;
     next.visible = after.visible = false;
-    hud.big('');
+    cd.cancel();
     if (msg) { sfx.fail(); hud.toast(msg); }
   }
 
@@ -115,6 +116,7 @@ export function createRace({ S, scene, race, player, cam, hud }) {
       lines.push(`${medalInfo(up).emoji} ${race.medals[up]}초 안이면 ${medalInfo(up).name}`);
     }
     hud.toast(lines.join(' '), { kind: m ? 'gold' : '', ms: 4500 });
+    wallet.earn(race.coins[medal ?? 'none'], race.name);
   }
 
   return {
@@ -123,23 +125,13 @@ export function createRace({ S, scene, race, player, cam, hud }) {
     update(dt, t) {
       if (state === 'idle') {
         if (!onPad()) armed = true;
-        else if (armed && player.grounded && !player.frozen) { armed = false; begin(); }
+        else if (armed && player.grounded && !player.frozen && canStart()) { armed = false; begin(); }
         return;
       }
       next.material.opacity = 0.32 + Math.sin(t * 6) * 0.1;
       next.rotation.y += dt;
 
-      if (state === 'countdown') {
-        countdown -= dt;
-        const label = countdown > 2.2 ? '3' : countdown > 1.2 ? '2' : countdown > 0.2 ? '1' : '출발!';
-        if (label !== lastBig) {
-          lastBig = label;
-          hud.big(label);
-          label === '출발!' ? sfx.go() : sfx.beep();
-          if (label === '출발!') { state = 'running'; player.frozen = false; setTimeout(() => { if (state === 'running') hud.big(''); }, 700); }
-        }
-        return;
-      }
+      if (state === 'countdown') { cd.update(dt); return; }
 
       clock += dt;
       time.textContent = fmt(clock);

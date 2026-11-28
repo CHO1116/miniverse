@@ -5,13 +5,13 @@ canvas { display: block; touch-action: none; }
 /* ---------- 위쪽 줄 ---------- */
 .hud-top {
   position: fixed; z-index: 10; top: 0; left: 0; right: 0;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 6px;
   padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));
   pointer-events: none;
 }
 .hud-left, .hud-right { display: flex; gap: 6px; align-items: center; }
 .hud-right { justify-content: flex-end; }
-.hud-center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hud-center { display: flex; justify-content: center; min-width: 0; }
 .hud-top > * > * { pointer-events: auto; }
 .hud-sub {
   position: fixed; z-index: 10; left: 50%; transform: translateX(-50%);
@@ -34,8 +34,13 @@ button.chip:hover, a.chip:hover { background: rgba(255, 255, 255, .96); }
 .chip.bump { animation: bump .45s; }
 @keyframes bump { 40% { transform: scale(1.25); } }
 
-/* 좁은 화면에서는 글자를 빼고 아이콘만 */
-@media (max-width: 560px) { .chip .label { display: none; } }
+/* 좁은 화면에서는 글자를 빼고 아이콘만, 단추도 조금 작게 */
+@media (max-width: 560px) {
+  .chip .label { display: none; }
+  .chip { height: 30px; padding: 0 9px; font-size: 12px; }
+  .hud-left, .hud-right { gap: 4px; }
+}
+.chip.coins { cursor: default; font-variant-numeric: tabular-nums; }
 
 /* ---------- 달리기 표시 ---------- */
 .chip.race { gap: 4px; font-variant-numeric: tabular-nums; cursor: default; }
@@ -56,6 +61,7 @@ button.chip:hover, a.chip:hover { background: rgba(255, 255, 255, .96); }
 }
 .toast.show { opacity: 1; transform: none; }
 .toast.gold { background: linear-gradient(135deg, #f6b93b, #e58e26); }
+.toast.coin { background: linear-gradient(135deg, #f1c40f, #e1a100); color: #3d2c00; font-weight: 700; }
 .toast.new { background: linear-gradient(135deg, #8e44ad, #e4573d); }
 
 .big {
@@ -143,3 +149,42 @@ button.chip:hover, a.chip:hover { background: rgba(255, 255, 255, .96); }
 }
 #jumpBtn { width: calc(var(--bt) * 1.2); height: calc(var(--bt) * 1.2); }
 .tbtn.on, .tbtn:active { background: rgba(228, 87, 61, .85); }
+
+/* ---------- 상호작용 단추 (가까이 가서 F) ---------- */
+.interact {
+  position: fixed; z-index: 12; left: 50%; transform: translateX(-50%);
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  padding: 10px 18px; border: 0; border-radius: 999px;
+  background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25); cursor: pointer; animation: rise .25s;
+}
+.touch .interact { bottom: calc(var(--js) + 40px + env(safe-area-inset-bottom)); font-size: 16px; padding: 12px 20px; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* ---------- 이야기 상자 ---------- */
+.dialog {
+  position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom)); width: min(560px, calc(100% - 20px));
+  padding: 14px 16px 12px; border-radius: 18px; background: rgba(255, 255, 255, .97);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .25); animation: rise .2s;
+}
+.dlg-name { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; }
+.dlg-text { margin: 0 2px 12px; font-size: 16px; line-height: 1.55; min-height: 2.6em; }
+.dlg-choices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.dlg-btn { min-height: 38px; padding: 0 16px; border: 0; border-radius: 12px; background: #eef2f6; font-weight: 600; cursor: pointer; }
+.dlg-btn.primary { background: var(--accent); color: #fff; }
+
+/* ---------- 가게 ---------- */
+.shop-wallet { margin: -4px 0 10px; color: var(--sub); font-size: 13px; }
+.goods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.good { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #f3f6f9; }
+.good .item-text { flex: 1; }
+.good-face { width: 40px; height: 40px; display: grid; place-items: center; font-size: 26px; }
+.good-face .sw-color { width: 30px; height: 30px; }
+.buy { min-width: 74px; height: 34px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+.buy:disabled { background: #cfd8e3; color: #6b7a8c; cursor: default; }
+
+/* ---------- 부탁 목록 ---------- */
+.quest-row.done { opacity: .6; }
+.quest-row .item-emoji { font-size: 22px; }
+.empty { margin: 8px 2px; color: var(--sub); font-size: 14px; }

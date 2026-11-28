@@ -43,4 +43,25 @@ export const ITEM_MODELS = {
       arm.scale.z = 0.45;
     }
   },
+  hairpin(S, g) {
+    S.box(0.5, 0.05, 0.08, 0xbdc3c7, 0, -0.08, 0, g);
+    for (const sx of [-1, 1]) {
+      const l = S.cone(0.12, 0.24, 0xf06292, sx * 0.13, 0.05, 0, g, 6); l.rotation.z = sx * Math.PI / 2;
+    }
+    S.ball(0.07, 0xf06292, 0, 0.05, 0, g);
+  },
+  /** 앉아 있는 고양이 (부탁: 할머니의 고양이) */
+  cat(S, g) {
+    const C = 0xf0a54a, W = 0xffffff;
+    S.ball(0.3, C, 0, -0.05, 0, g).scale.set(1, 1.15, 1.3);
+    S.ball(0.18, W, 0, -0.02, 0.28, g).scale.set(1, 1.2, 0.6);
+    S.ball(0.22, C, 0, 0.36, 0.18, g);
+    for (const sx of [-1, 1]) {
+      S.cone(0.08, 0.16, C, sx * 0.12, 0.58, 0.16, g, 4);
+      S.ball(0.03, 0x1a1a1a, sx * 0.08, 0.4, 0.38, g);
+      S.ball(0.07, W, sx * 0.12, -0.3, 0.3, g);
+    }
+    S.ball(0.03, 0xf48fb1, 0, 0.34, 0.4, g);
+    const tail = S.cyl(0.045, 0.06, 0.5, C, 0, -0.1, -0.42, g, 8); tail.rotation.x = -0.9;
+  },
 };

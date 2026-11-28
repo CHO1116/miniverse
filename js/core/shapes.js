@@ -103,3 +103,22 @@ export function textMaterial(draw, w = 512, h = 128) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshLambertMaterial({ map: tex });
 }
+
+/** 머리 위에 뜨는 이름표 (항상 카메라를 바라봄) */
+export function labelSprite(text, { color = '#23324a', bg = 'rgba(255,255,255,0.88)', height = 0.42 } = {}) {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const font = 'bold 40px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 36, h = 60;
+  c.width = w; c.height = h;
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect(0, 0, w, h, 30); ctx.fill();
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, h / 2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
+  sprite.scale.set(height * w / h, height, 1);
+  return sprite;
+}

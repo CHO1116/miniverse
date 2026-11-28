@@ -2,11 +2,11 @@
  * 바닥 평면 기준 사각형 충돌.
  *  - solid: 사람과 공이 통과하지 못하는 영역 (h는 높이, 카메라 판정에도 쓰임)
  *  - camSolid: 카메라만 막는 덩어리 (나무 잎 등)
- *  - bounds: 맵 경계
+ *  - bounds: 걸어 다닐 수 있는 영역. 사각형 하나 또는 여러 개(합친 모양)
  */
 export class Colliders {
   constructor(bounds) {
-    this.bounds = bounds;
+    this.areas = Array.isArray(bounds) ? bounds : [bounds];
     this.solids = [];
     this.camSolids = [];
   }
@@ -33,10 +33,20 @@ export class Colliders {
         else pos.z = s.z1 + r;
       }
     }
-    const b = this.bounds;
-    pos.x = Math.max(b.x0, Math.min(b.x1, pos.x));
-    pos.z = Math.max(b.z0, Math.min(b.z1, pos.z));
+    this.#keepInside(pos);
     return { x: pos.x !== ox, z: pos.z !== oz };
+  }
+
+  /** 어느 영역에도 없으면 가장 가까운 영역 안으로 옮긴다 */
+  #keepInside(pos) {
+    let best = null, bestD = Infinity;
+    for (const a of this.areas) {
+      const x = Math.max(a.x0, Math.min(a.x1, pos.x)), z = Math.max(a.z0, Math.min(a.z1, pos.z));
+      const d = (x - pos.x) ** 2 + (z - pos.z) ** 2;
+      if (d === 0) return;
+      if (d < bestD) { bestD = d; best = { x, z }; }
+    }
+    pos.x = best.x; pos.z = best.z;
   }
 
   /** 카메라가 v 위치에 있으면 벽이나 나무 속인가 */

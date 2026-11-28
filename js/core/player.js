@@ -22,6 +22,9 @@ export class Player {
   #ndc = new THREE.Vector2();
   #floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   #fwd = new THREE.Vector3();
+  /** 간식 효과: { speed: { mul, until }, jump: { mul, until } } (until은 게임 시각) */
+  buffs = {};
+  #t = 0;
 
   constructor({ S, scene, camera, colliders, input, outfit, spawn }) {
     this.camera = camera;
@@ -57,6 +60,11 @@ export class Player {
     return { x: p.x, y: p.y, z: p.z, ry: this.g.rotation.y, speed: this.curSpeed, grounded: this.grounded };
   }
 
+  /** 간식 등으로 잠시 빨라지거나 높이 뛴다 */
+  applyBuff(kind, mul, sec) { this.buffs[kind] = { mul, until: this.#t + sec }; }
+  buffLeft(kind) { const b = this.buffs[kind]; return b ? Math.max(0, b.until - this.#t) : 0; }
+  #mul(kind) { const b = this.buffs[kind]; return b && b.until > this.#t ? b.mul : 1; }
+
   #clearTarget() { this.#target = null; this.marker.visible = false; }
 
   #tapTo(cx, cy) {
@@ -72,14 +80,15 @@ export class Player {
   }
 
   update(dt, t) {
+    this.#t = t;
     const p = this.g.position;
     const { x: mx, y: my, run } = this.frozen ? { x: 0, y: 0, run: false } : this.input.move();
     const jump = this.input.takeJump() && !this.frozen;
     if (this.frozen) this.#clearTarget();
-    const speed = run ? RUN : WALK;
+    const speed = (run ? RUN : WALK) * this.#mul('speed');
 
     // 점프와 중력
-    if (jump && this.grounded) { this.vy = JUMP_V; this.grounded = false; sfx.jump(); }
+    if (jump && this.grounded) { this.vy = JUMP_V * this.#mul('jump'); this.grounded = false; sfx.jump(); }
     if (!this.grounded) {
       this.vy -= GRAVITY * dt;
       p.y += this.vy * dt;

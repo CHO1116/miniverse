@@ -11,6 +11,9 @@ const defaults = () => ({
   collected: {},          // { school: ['key', 'pencil'] }
   records: {},            // { 'school-race': { best: 23.4, medal: 'gold' } }
   outfit: { shirt: 'red', hat: 'none', bag: 'yellow' },
+  coins: 0,
+  quests: {},             // { hairpin: 'active' | 'ready' | 'done' }
+  owned: [],              // 가게에서 산 꾸미기 아이템 키 ['hat:strawhat']
   seen: null,             // 꾸미기 창에서 이미 본 아이템 (새 아이템 표시용)
   settings: { muted: false },
 });
@@ -57,3 +60,21 @@ export function collect(place, id) {
   return true;
 }
 export const recordOf = key => data.records[key] || null;
+
+/* ---------- 동전 ---------- */
+export const coinCount = () => data.coins;
+export function addCoins(n) { store.update(d => { d.coins = Math.max(0, d.coins + n); }); }
+/** 돈이 모자라면 false */
+export function spendCoins(n) {
+  if (data.coins < n) return false;
+  addCoins(-n);
+  return true;
+}
+
+/* ---------- 부탁 (퀘스트) ---------- */
+export const questState = id => data.quests[id] || 'new';
+export function setQuest(id, state) { store.update(d => { d.quests[id] = state; }); }
+
+/* ---------- 산 물건 ---------- */
+export const owns = key => data.owned.includes(key);
+export function addOwned(key) { if (!owns(key)) store.update(d => { d.owned.push(key); }); }

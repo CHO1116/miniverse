@@ -4,13 +4,14 @@
  */
 import * as THREE from 'three';
 import { textMaterial } from '../js/core/shapes.js';
+import { createProps } from '../js/models/props.js';
 
 export function buildSchool({ S, scene, colliders }) {
   const { box, cyl, cone, ball } = S;
   const solid = colliders.solid.bind(colliders);
-  const camSolid = colliders.camSolid.bind(colliders);
   const flat = m => { m.castShadow = false; return m; };
-  const group = (x, z, rot = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; S.root.add(g); return g; };
+  const P = createProps({ S, colliders });
+  const { group, pine, roundTree, bench } = P;
 
   /* ---------- 땅 ---------- */
   flat(box(300, 0.2, 300, 0x7cbf5a, 0, -0.1, 0));
@@ -101,6 +102,7 @@ export function buildSchool({ S, scene, colliders }) {
   }
   const soccerBall = ball(0.3, 0xffffff, 4, 0.3, 8, scene);
   soccerBall.userData = { vx: 0, vz: 0 };
+  soccerBall.castShadow = true;
 
   /* ---------- 농구 골대 ---------- */
   {
@@ -126,60 +128,21 @@ export function buildSchool({ S, scene, colliders }) {
   }
 
   /* ---------- 나무 ---------- */
-  function pine(x, z, s = 1) {
-    cyl(0.25 * s, 0.35 * s, 1.6 * s, 0x7a5233, x, 0.8 * s, z);
-    cone(1.8 * s, 2.6 * s, 0x3f8f4a, x, 2.6 * s, z);
-    cone(1.4 * s, 2.2 * s, 0x4aa356, x, 3.8 * s, z);
-    cone(0.9 * s, 1.8 * s, 0x58b864, x, 4.9 * s, z);
-    solid(x, z, 0.9 * s, 0.9 * s);
-    camSolid(x, z, 3.4 * s, 6 * s);
-  }
-  function roundTree(x, z, s = 1, c = 0x5fae4e) {
-    cyl(0.25 * s, 0.35 * s, 2.4 * s, 0x7a5233, x, 1.2 * s, z);
-    ball(1.6 * s, c, x, 3.2 * s, z);
-    ball(1.1 * s, c, x + 0.9 * s, 2.8 * s, z + 0.4 * s);
-    ball(1.0 * s, c, x - 0.8 * s, 3.0 * s, z - 0.5 * s);
-    solid(x, z, 0.9 * s, 0.9 * s);
-    camSolid(x, z, 3.6 * s, 4.8 * s);
-  }
-  for (let x = -40; x <= 40; x += 8) (Math.abs(x / 8) % 2 ? pine : roundTree)(x, 30, 1 + (x % 3) * 0.05);
+  for (let x = -40; x <= 40; x += 8) if (x) (Math.abs(x / 8) % 2 ? pine : roundTree)(x, 30, 1 + (x % 3) * 0.05);   // 가운데는 교문 길
   for (let z = -12; z <= 22; z += 8) { roundTree(-41, z, 1.05, 0x6cbf58); pine(41, z + 4, 1.1); }
   roundTree(-34, -30, 1.2, 0xe8a1b8); roundTree(-30, -34, 1, 0xf0b3c6);   // 벚나무
   roundTree(32, -30, 1.2, 0xe8a1b8); roundTree(37, -33, 1, 0xf0b3c6);
   pine(-40, -20, 1.2); pine(40, -22, 1.2);
 
   /* ---------- 벤치 ---------- */
-  function bench(x, z, rot = 0) {
-    const g = group(x, z, rot);
-    box(2.4, 0.12, 0.6, 0xb07a45, 0, 0.55, 0, g);
-    box(2.4, 0.5, 0.1, 0xb07a45, 0, 0.95, -0.28, g);
-    for (const dx of [-1, 1]) box(0.1, 0.55, 0.5, 0x555555, dx * 1.05, 0.27, 0, g);
-    const [w, d] = Math.abs(Math.sin(rot)) > 0.5 ? [0.8, 2.6] : [2.6, 0.8];
-    solid(x, z, w, d);
-  }
   for (const x of [-20, -10, 10, 20]) bench(x, 26.5);
   bench(-38, 8, Math.PI / 2); bench(38, 12, -Math.PI / 2);
 
   /* ---------- 울타리와 교문 ---------- */
-  const FENCE = 0x2e7d5b;
-  function fenceLine(x0, z0, x1, z1, gap) {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 3);
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-      if (gap && gap(x, z)) continue;
-      cyl(0.1, 0.1, 1.4, FENCE, x, 0.7, z, undefined, 8);
-    }
-    const horiz = Math.abs(z1 - z0) < 0.01;
-    const seg = (a, b) => {
-      const l = b - a, m = (a + b) / 2;
-      for (const y of [0.5, 1.15]) horiz ? box(l, 0.1, 0.08, FENCE, m, y, z0) : box(0.08, 0.1, l, FENCE, x0, y, m);
-    };
-    if (horiz && gap) { seg(x0, -5); seg(5, x1); } else seg(horiz ? x0 : z0, horiz ? x1 : z1);
-  }
-  fenceLine(-45, 35, 45, 35, x => Math.abs(x) < 5);
-  fenceLine(-45, -40, 45, -40);
-  fenceLine(-45, -40, -45, 35);
-  fenceLine(45, -40, 45, 35);
+  P.fence(-45, 35, 45, 35, { gap: [-5, 5] });
+  P.fence(-45, -40, 45, -40);
+  P.fence(-45, -40, -45, 35);
+  P.fence(45, -40, 45, 35);
   for (const sx of [-1, 1]) { box(1.2, 3, 1.2, 0xa89f91, sx * 5.6, 1.5, 35); ball(0.5, 0xd9d2c4, sx * 5.6, 3.4, 35); }
 
   /* ---------- 구름 (움직임) ---------- */
@@ -216,6 +179,7 @@ export function buildSchool({ S, scene, colliders }) {
   }
 
   return {
+    ball: soccerBall,
     update(dt, t, { player }) {
       kickBall(dt, player);
       flagPivot.rotation.y = Math.sin(t * 2.2) * 0.18;

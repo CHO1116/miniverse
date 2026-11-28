@@ -37,7 +37,7 @@ export function createWardrobe({ player, cam, hud, isBusy }) {
 
   function tryOpen() {
     if (sheet.isOpen) return sheet.close();
-    if (isBusy()) { hud.toast('달리기 중에는 옷을 갈아입을 수 없어요'); return; }
+    if (isBusy()) { hud.toast('지금은 옷을 갈아입을 수 없어요'); return; }
     sheet.open();
   }
 
