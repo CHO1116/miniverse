@@ -12,7 +12,8 @@ export class FollowCamera {
   #curDist = 13;         // 실제 거리 (모드가 바뀌면 부드럽게 변함)
   #pitch = 0.42;
   #curPitch = 0.42;
-  #lookOffset = 0;
+  #lookOffset = 0;            // 꾸미기 화면에서 드래그로 돌린 만큼
+  #align = false;
   #y = 0;
   #lookCur = new THREE.Vector3();
   #lookTgt = new THREE.Vector3();
@@ -25,22 +26,42 @@ export class FollowCamera {
     this.colliders = colliders;
   }
 
+  /** 화면 드래그: 가로는 시점 돌리기, 세로는 내려다보는 각도 */
   look(dx, dy) {
-    this.#lookOffset -= dx * 0.006;
-    if (this.mode === 'follow') this.#pitch = Math.max(0.12, Math.min(1.2, this.#pitch + dy * 0.004));
+    if (this.mode === 'front') { this.#lookOffset -= dx * 0.006; return; }
+    this.#yaw -= dx * 0.006;
+    this.#pitch = Math.max(0.12, Math.min(1.2, this.#pitch + dy * 0.004));
   }
 
   zoom(delta) { this.#dist = Math.max(5, Math.min(30, this.#dist + delta * 0.01)); }
 
-  update(dt, { dragging = false, snap = false } = {}) {
+  /** 캐릭터 바로 뒤로 빠르게 돌아간다 (미니게임 출발 등) */
+  behind() { this.#align = true; }
+
+  /**
+   * @param {object} o
+   * @param {boolean} o.dragging 화면을 드래그 중인가
+   * @param {boolean} o.moving 캐릭터가 걷고 있는가
+   * @param {number} o.spin 키보드로 시점 돌리기 (-1~1)
+   */
+  update(dt, { dragging = false, moving = false, spin = 0, snap = false } = {}) {
     const tg = this.target, p = tg.position;
     const front = this.mode === 'front';
     const k = (rate) => snap ? 1 : Math.min(1, dt * rate);
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-    if (!dragging) this.#lookOffset *= 1 - Math.min(1, dt * (front ? 0.4 : 1.2));
-    const want = tg.rotation.y + (front ? 0 : Math.PI) + this.#lookOffset;
-    let d = want - this.#yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.#yaw += d * k(front ? 4 : 1.8);
+    if (front) {
+      if (!dragging) this.#lookOffset *= 1 - Math.min(1, dt * 0.4);
+      this.#yaw += wrap(tg.rotation.y + this.#lookOffset - this.#yaw) * k(4);
+    } else {
+      this.#lookOffset = 0;
+      this.#yaw += spin * 2.2 * dt;
+      // 시점은 캐릭터가 돈다고 같이 돌지 않는다. 다만 화면 안쪽으로 걸어갈 때는 천천히 뒤로 따라붙는다.
+      const d = wrap(tg.rotation.y + Math.PI - this.#yaw);
+      if (snap) this.#yaw += d;
+      else if (this.#align) { this.#yaw += d * Math.min(1, dt * 5); if (Math.abs(d) < 0.02) this.#align = false; }
+      else if (moving && !dragging && !spin && Math.abs(d) < 1.0) this.#yaw += d * Math.min(1, dt * 0.9);
+    }
 
     this.#y += ((snap ? p.y : p.y * 0.45) - this.#y) * k(3);       // 점프 땐 살짝만 따라 오름
     const wantDist = front ? (this.portrait ? 7 : 5.2) : this.#dist * (this.portrait ? 1.25 : 1);

@@ -7,7 +7,7 @@ import { makePerson, animatePerson, airPose, turnToward, applyOutfit } from './p
 import { glowMat } from './shapes.js';
 import { sfx } from './audio.js';
 
-const GRAVITY = 24, JUMP_V = 8.5, TURN_RATE = 2.6;
+const GRAVITY = 24, JUMP_V = 8.5;
 const WALK = 5, RUN = 9, RADIUS = 0.45;
 
 export class Player {
@@ -21,6 +21,7 @@ export class Player {
   #ray = new THREE.Raycaster();
   #ndc = new THREE.Vector2();
   #floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  #fwd = new THREE.Vector3();
 
   constructor({ S, scene, camera, colliders, input, outfit, spawn }) {
     this.camera = camera;
@@ -72,7 +73,7 @@ export class Player {
 
   update(dt, t) {
     const p = this.g.position;
-    const { fwd, turn, run } = this.frozen ? { fwd: 0, turn: 0, run: false } : this.input.axes();
+    const { x: mx, y: my, run } = this.frozen ? { x: 0, y: 0, run: false } : this.input.move();
     const jump = this.input.takeJump() && !this.frozen;
     if (this.frozen) this.#clearTarget();
     const speed = run ? RUN : WALK;
@@ -87,16 +88,21 @@ export class Player {
 
     let moving = false, curSpeed = 0;
     const bx = p.x, bz = p.z;
-    if (fwd || turn) {
+    if (mx || my) {
+      // 화면 기준 방향 → 땅 위 방향: 카메라가 보는 쪽이 "앞", 그 오른쪽이 "오른쪽"
       this.#clearTarget();
-      this.g.rotation.y += turn * TURN_RATE * dt;
-      if (fwd) {
-        const ry = this.g.rotation.y;
-        curSpeed = speed * Math.abs(fwd) * (fwd < 0 ? 0.55 : 1);
-        p.x += Math.sin(ry) * Math.sign(fwd) * curSpeed * dt;
-        p.z += Math.cos(ry) * Math.sign(fwd) * curSpeed * dt;
-        moving = true;
-      }
+      this.camera.getWorldDirection(this.#fwd);
+      const fl = Math.hypot(this.#fwd.x, this.#fwd.z) || 1;
+      const fx = this.#fwd.x / fl, fz = this.#fwd.z / fl;      // 앞
+      const rx = -fz, rz = fx;                                  // 오른쪽
+      let dx = fx * my + rx * mx, dz = fz * my + rz * mx;
+      const amt = Math.hypot(dx, dz);
+      dx /= amt; dz /= amt;
+      curSpeed = speed * amt;
+      p.x += dx * curSpeed * dt;
+      p.z += dz * curSpeed * dt;
+      turnToward(this.person, dx, dz, dt);
+      moving = true;
     } else if (this.#target) {
       let dx = this.#target.x - p.x, dz = this.#target.z - p.z;
       const len = Math.hypot(dx, dz);

@@ -16,7 +16,7 @@ const PAD_R = 1.8;
 const CP_R = 2.2;           // 빛기둥에 이만큼 가까워지면 통과
 const fmt = s => s.toFixed(1);
 
-export function createRace({ S, scene, race, player, hud }) {
+export function createRace({ S, scene, race, player, cam, hud }) {
   const [sx, sz] = race.start;
   const route = [...race.checkpoints, race.start];      // 마지막은 출발점으로 돌아오기
 
@@ -75,6 +75,7 @@ export function createRace({ S, scene, race, player, hud }) {
     const [fx, fz] = route[0];
     player.teleport(sx, sz, Math.atan2(fx - sx, fz - sz));
     player.frozen = true;
+    cam.behind();
     idx = 0; clock = 0;
     time.textContent = fmt(0);
     panel.hidden = false;
