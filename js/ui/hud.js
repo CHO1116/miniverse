@@ -28,7 +28,8 @@ export function createHud({ title, homeHref = '../', hint, touchHint }) {
   audio.onChange(drawSound);
   drawSound();
   left.append(sound);
-  center.append(h('div.chip.place', {}, title));
+  const titleEl = h('div.chip.place', {}, title);
+  center.append(titleEl);
 
   let hintTimer = setTimeout(() => hintEl.classList.add('gone'), 9000);
 
@@ -57,6 +58,9 @@ export function createHud({ title, homeHref = '../', hint, touchHint }) {
       clearTimeout(hintTimer);
       hintTimer = setTimeout(() => hintEl.classList.add('gone'), ms);
     },
+
+    /** 위치 이름 바꾸기 (학교 → 동네 등) */
+    setTitle(text) { if (titleEl.textContent !== text) titleEl.textContent = text; },
 
     hideHint() { clearTimeout(hintTimer); hintEl.classList.add('gone'); },
 

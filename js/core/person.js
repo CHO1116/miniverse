@@ -32,7 +32,7 @@ export function makePerson(S, parent, { shirt, pants, skin = 0xf3cfaa, hair = 0x
   S.cyl(0.08, 0.08, 0.15, skin, 0, 1.78, 0, body, 8);
   const head = S.ball(0.28, skin, 0, 2.06, 0, body);
   S.ball(0.3, hair, 0, 2.15, -0.04, body).scale.set(1, 0.8, 1);
-  for (const sx of [-1, 1]) S.ball(0.035, 0x1a1a1a, sx * 0.1, 2.08, 0.26, body);
+  for (const sx of [-1, 1]) S.ball(0.035, 0x1a1a1a, sx * 0.1, 2.08, 0.26, body).castShadow = false;
 
   const bagGroup = new Group(); body.add(bagGroup);
   const hatGroup = new Group(); body.add(hatGroup);
@@ -110,6 +110,26 @@ const HATS = {
       S.cone(0.055, 0.14, c, Math.sin(a) * 0.19, 2.57, Math.cos(a) * 0.19 - 0.02, g, 6);
     }
     S.ball(0.045, 0xe74c3c, 0, 2.42, 0.2, g);
+  },
+  strawhat(S, g, c) {
+    S.cyl(0.56, 0.56, 0.035, c, 0, 2.27, -0.02, g, 24);
+    S.cyl(0.27, 0.3, 0.2, c, 0, 2.38, -0.02, g, 20);
+    S.cyl(0.305, 0.305, 0.06, 0xe74c3c, 0, 2.31, -0.02, g, 20);
+  },
+  headphones(S, g, c) {
+    S.box(0.07, 0.07, 0.07, c, 0, 2.43, 0, g);
+    for (const sx of [-1, 1]) {
+      const band = S.box(0.06, 0.26, 0.07, c, sx * 0.21, 2.34, 0, g); band.rotation.z = sx * 0.75;
+      S.box(0.06, 0.06, 0.07, c, sx * 0.1, 2.42, 0, g);
+      const cup = S.cyl(0.11, 0.11, 0.08, 0x23324a, sx * 0.31, 2.1, 0, g, 16); cup.rotation.z = Math.PI / 2;
+      S.cyl(0.08, 0.08, 0.04, c, sx * 0.36, 2.1, 0, g, 16).rotation.z = Math.PI / 2;
+    }
+  },
+  catears(S, g, c) {
+    for (const sx of [-1, 1]) {
+      const ear = S.cone(0.1, 0.2, c, sx * 0.17, 2.42, -0.02, g, 4); ear.rotation.z = -sx * 0.25;
+      const inner = S.cone(0.05, 0.12, 0xf8bbd0, sx * 0.165, 2.41, 0.03, g, 4); inner.rotation.z = -sx * 0.25;
+    }
   },
 };
 

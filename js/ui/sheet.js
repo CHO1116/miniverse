@@ -6,6 +6,9 @@ import { h, button } from './dom.js';
 
 let openSheet = null;
 
+/** 지금 열린 창이 있는가 */
+export const anySheetOpen = () => !!openSheet;
+
 export function createSheet({ title, onOpen, onClose }) {
   const body = h('div.sheet-body');
   const heading = h('h2', {}, title);

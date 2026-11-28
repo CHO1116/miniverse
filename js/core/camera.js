@@ -77,7 +77,13 @@ export class FollowCamera {
     // 건물 벽이나 나무 속으로 들어가지 않게 당겨 온다
     for (let i = 1; i <= 24; i++) {
       this.#probe.lerpVectors(look, cp, i / 24);
-      if (this.colliders.camBlocked(this.#probe)) { cp.lerpVectors(look, cp, Math.max(0.15, (i - 1) / 24)); break; }
+      if (this.colliders.camBlocked(this.#probe)) {
+        // 벽 앞까지 당겨 오고, 당긴 만큼 위로 올려서 위에서 내려다보게 한다
+        const f = Math.max(0.15, (i - 1) / 24);
+        cp.lerpVectors(look, cp, f);
+        cp.y += (1 - f) * 4;
+        break;
+      }
     }
     if (snap) this.camera.position.copy(cp); else this.camera.position.lerp(cp, k(3));
     this.camera.lookAt(look);
